@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Society Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Society Management System</h1>
+            <p>Managing communities with ease</p>
+        </header>
+        <main>
+            <div class="card">
+                <h2>Welcome!</h2>
+                <p>This is a modern solution to all your society management needs.</p>
+                <div class="actions">
+                    {% if session.get('user_id') %}
+                        <a href="{{ url_for('submit') }}" class="btn">Submit a Complaint</a>
+                        <a href="{{ url_for('complaints') }}" class="btn btn-secondary">View Complaints</a>
+                        {% if session.get('role') == 'admin' %}
+                            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary" style="border-color: #a78bfa;">Admin Dashboard</a>
+                        {% endif %}
+                        <a href="{{ url_for('logout') }}" class="btn btn-secondary" style="border-color: #ef4444; color: #ef4444;">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn">Login</a>
+                        <a href="{{ url_for('register') }}" class="btn btn-secondary">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Success - Society Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Success</h1>
+        </header>
+        <main>
+            <div class="card">
+                <h2>Complaint Submitted!</h2>
+                <p>Thank you for letting us know. We will look into it shortly.</p>
+                <div class="actions">
+                    <a href="{{ url_for('complaints') }}" class="btn">View Complaints</a>
+                    <a href="{{ url_for('home') }}" class="btn btn-secondary">Return Home</a>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submit Complaint - Society Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Submit a Complaint</h1>
+            <p>We are here to listen and help.</p>
+        </header>
+        <main>
+            <div class="card">
+                <form action="{{ url_for('submit') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="image">Attach reference picture (Optional):</label>
+                        <input type="file" id="image" name="image" accept="image/*" style="width: 100%; border: 1px solid var(--card-border); border-radius: 0.5rem; padding: 1rem; background-color: rgba(15, 23, 42, 0.6); color: var(--text-color); font-family: inherit; font-size: 1rem; cursor: pointer; margin-bottom: 1rem;">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="category">Category:</label>
+                        <select id="category" name="category" required style="width: 100%; border: 1px solid var(--card-border); border-radius: 0.5rem; padding: 1rem; background-color: rgba(15, 23, 42, 0.6); color: var(--text-color); font-family: inherit; font-size: 1rem; cursor: pointer;">
+                            <option value="Lift" style="background: #1e293b;">Lift</option>
+                            <option value="Water" style="background: #1e293b;">Water</option>
+                            <option value="Parking" style="background: #1e293b;">Parking</option>
+                            <option value="Security" style="background: #1e293b;">Security</option>
+                            <option value="Other" style="background: #1e293b;" selected>Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <label for="message" style="margin-bottom: 0;">Your Complaint/Feedback:</label>
+                            <button type="button" id="record-btn" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.9rem; border-color: #ef4444; color: #ef4444;">🎙️ Record Voice</button>
+                        </div>
+                        <textarea id="message" name="message" rows="5" required placeholder="Type your message here..."></textarea>
+                        <p id="record-status" style="color: #f8fafc; font-size: 0.85rem; margin-top: 0.5rem; display: none;">Recording...</p>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn">Submit</button>
+                        <a href="{{ url_for('home') }}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const recordBtn = document.getElementById('record-btn');
+            const messageArea = document.getElementById('message');
+            const statusText = document.getElementById('record-status');
+            
+            let mediaRecorder;
+            let audioChunks = [];
+            let isRecording = false;
+
+            if (recordBtn) {
+                recordBtn.addEventListener('click', async () => {
+                    if (!isRecording) {
+                        try {
+                            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                            mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+                            
+                            mediaRecorder.ondataavailable = event => {
+                                if (event.data.size > 0) audioChunks.push(event.data);
+                            };
+
+                            mediaRecorder.onstop = async () => {
+                                statusText.innerText = 'Processing...';
+                                statusText.style.color = '#3b82f6';
+                                
+                                const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                                audioChunks = []; // reset for next time
+
+                                const formData = new FormData();
+                                formData.append('audio', audioBlob, 'record.webm');
+
+                                try {
+                                    const response = await fetch('/api/transcribe', {
+                                        method: 'POST',
+                                        body: formData
+                                    });
+                                    const data = await response.json();
+                                    
+                                    if (response.ok && data.text) {
+                                        messageArea.value = (messageArea.value + ' ' + data.text).trim();
+                                        statusText.innerText = 'Transcription inserted successfully.';
+                                        statusText.style.color = '#10b981';
+                                    } else {
+                                        statusText.innerText = 'Error: ' + data.error;
+                                        statusText.style.color = '#ef4444';
+                                    }
+                                } catch (error) {
+                                    statusText.innerText = 'Network error during upload.';
+                                    statusText.style.color = '#ef4444';
+                                }
+                                
+                                setTimeout(() => { statusText.style.display = 'none'; }, 4000);
+                            };
+
+                            mediaRecorder.start();
+                            isRecording = true;
+                            recordBtn.innerText = '⏹️ Stop Recording';
+                            recordBtn.style.color = '#10b981';
+                            recordBtn.style.borderColor = '#10b981';
+                            statusText.style.display = 'block';
+                            statusText.innerText = 'Listening...';
+                            statusText.style.color = '#ef4444';
+
+                        } catch (err) {
+                            alert('Microphone access denied or not available.');
+                        }
+                    } else {
+                        mediaRecorder.stop();
+                        isRecording = false;
+                        recordBtn.innerText = '🎙️ Record Voice';
+                        recordBtn.style.color = '#ef4444';
+                        recordBtn.style.borderColor = '#ef4444';
+                        
+                        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

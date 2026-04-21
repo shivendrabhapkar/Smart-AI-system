@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Complaints - Society Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Complaints Directory</h1>
+            <p>Recent submissions from society members.</p>
+        </header>
+        <main>
+            <div class="actions" style="margin-bottom: 2rem;">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary">Back to Home</a>
+            </div>
+            
+            {% if complaints %}
+                <div class="complaints-list">
+                    {% for complaint in complaints %}
+                    <div class="card complaint-card">
+                        <div class="complaint-meta">
+                            <span class="complaint-id">#{{ complaint.id }}</span>
+                            <span style="background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #93c5fd; margin-left:10px; flex-grow:1; text-align:center; max-width:150px;">{{ complaint.category }}</span>
+                            
+                            {% if complaint.status == 'Resolved' %}
+                            <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #10b981; margin-left:10px;">{{ complaint.status }}</span>
+                            {% else %}
+                            <span style="background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #fcd34d; margin-left:10px;">{{ complaint.status }}</span>
+                            {% endif %}
+                            
+                            <span class="complaint-date">{{ complaint.date }}</span>
+                        </div>
+                        <p class="complaint-message">{{ complaint.message }}</p>
+                        {% if complaint.image_path %}
+                        <div style="margin-top: 1rem;">
+                            <img src="{{ url_for('static', filename=complaint.image_path) }}" alt="Complaint Image" style="max-width: 100%; border-radius: 0.5rem; border: 1px solid var(--card-border);">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card">
+                    <h2>No Complaints Yet</h2>
+                    <p>Everything is running smoothly!</p>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+</html>

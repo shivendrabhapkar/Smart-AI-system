@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Society Management System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container container-large">
+        <header>
+            <h1>Admin Dashboard</h1>
+            <p>Overview of all society complaints.</p>
+        </header>
+        <main>
+            <div class="actions" style="margin-bottom: 2rem;">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary">Back to Home</a>
+                <button id="summarize-btn" class="btn" style="background-color: #8b5cf6;">Summarize Complaints</button>
+            </div>
+            
+            <div class="card" id="summary-card" style="display: none; margin-bottom: 2rem; border-color: #8b5cf6;">
+                <h3 style="color: #a78bfa; margin-bottom: 0.5rem; font-size: 1.1rem; text-transform: uppercase;">AI Summary</h3>
+                <p id="summary-content" style="color: #f8fafc; font-weight: 500; font-size: 1.05rem;"></p>
+            </div>
+
+            <div class="dashboard-stats" style="display: flex; gap: 2rem; flex-wrap: wrap;">
+                <div class="stat-card" style="flex: 1;">
+                    <h3>Total Complaints</h3>
+                    <div class="stat-value">{{ total }}</div>
+                </div>
+                <div class="stat-card" style="flex: 1;">
+                    <h3>Progress Report</h3>
+                    <div style="margin-top: 1rem; text-align: left;">
+                        {% set total_resolved = namespace(value=0) %}
+                        {% set total_pending = namespace(value=0) %}
+                        {% for complaint in all_complaints %}
+                            {% if complaint.status == 'Resolved' %}
+                                {% set total_resolved.value = total_resolved.value + 1 %}
+                            {% else %}
+                                {% set total_pending.value = total_pending.value + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                        <p style="margin: 0.5rem 0;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #10b981; margin-right: 8px;"></span> Resolved: {{ total_resolved.value }}</p>
+                        <p style="margin: 0.5rem 0;"><span style="display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #fcd34d; margin-right: 8px;"></span> Pending: {{ total_pending.value }}</p>
+                    </div>
+                </div>
+                <div class="stat-card" style="flex: 1;">
+                    <h3>Top Category</h3>
+                    <div class="stat-value" style="font-size: 2rem; align-self: center; line-height: 1.5;">{{ top_category }}</div>
+                </div>
+            </div>
+
+            <div class="dashboard-section card" style="margin-bottom: 4rem; padding: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
+                <h2 style="text-align: center; border: none;">Category Distribution</h2>
+                <canvas id="categoryChart"></canvas>
+            </div>
+
+            <div class="dashboard-section">
+                <h2>Latest 5 Complaints</h2>
+                <div class="complaints-list">
+                    {% for complaint in latest %}
+                    <div class="card complaint-card">
+                        <div class="complaint-meta">
+                            <span class="complaint-id">#{{ complaint.id }}</span>
+                            <span class="complaint-date">{{ complaint.date }}</span>
+                        </div>
+                        <p class="complaint-message">{{ complaint.message }}</p>
+                    </div>
+                    {% else %}
+                    <div class="card"><p>No complaints submitted yet.</p></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="dashboard-section">
+                <h2>All Complaints Directory</h2>
+                <div class="card table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Date Submitted</th>
+                                <th>Category</th>
+                                <th>Status</th>
+                                <th>Message</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for complaint in all_complaints %}
+                            <tr>
+                                <td>#{{ complaint.id }}</td>
+                                <td>{{ complaint.date }}</td>
+                                <td><span style="background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #93c5fd;">{{ complaint.category }}</span></td>
+                                <td>
+                                    {% if complaint.status == 'Resolved' %}
+                                    <span style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #10b981;">Resolved</span>
+                                    {% else %}
+                                    <span style="background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.5); padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: #fcd34d;">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ complaint.message }}<br>
+                                    {% if complaint.image_path %}
+                                    <a href="{{ url_for('static', filename=complaint.image_path) }}" target="_blank" style="font-size: 0.8rem; color: #60a5fa; text-decoration: underline;">View Image</a>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if complaint.status != 'Resolved' %}
+                                    <button class="btn btn-secondary resolve-btn" data-id="{{ complaint.id }}" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; border-color: #10b981; color: #10b981;">Resolve</button>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" style="text-align:center;">No records found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const btn = document.getElementById('summarize-btn');
+            const summaryCard = document.getElementById('summary-card');
+            const summaryContent = document.getElementById('summary-content');
+
+            if (btn) {
+                btn.addEventListener('click', async () => {
+                    summaryCard.style.display = 'block';
+                    summaryContent.innerHTML = '<i>Generating summary... Please wait.</i>';
+                    summaryContent.style.color = '#f8fafc';
+                    btn.disabled = true;
+                    btn.style.opacity = '0.7';
+                    btn.innerText = 'Summarizing...';
+
+                    try {
+                        const response = await fetch('/api/summarize');
+                        const data = await response.json();
+                        if (response.ok) {
+                            summaryContent.innerText = data.summary;
+                        } else {
+                            summaryContent.innerText = 'Error: ' + data.error;
+                            summaryContent.style.color = '#ef4444';
+                        }
+                    } catch (err) {
+                        summaryContent.innerText = 'An unexpected network error occurred.';
+                        summaryContent.style.color = '#ef4444';
+                    } finally {
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                        btn.innerText = 'Summarize Complaints';
+                    }
+                });
+            }
+
+            document.querySelectorAll('.resolve-btn').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const id = e.target.getAttribute('data-id');
+                    try {
+                        const response = await fetch(`/api/resolve/${id}`, { method: 'POST' });
+                        if (response.ok) {
+                            window.location.reload();
+                        }
+                    } catch (err) {
+                        alert('Failed to resolve complaint.');
+                    }
+                });
+            });
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('categoryChart');
+            if (ctx) {
+                const labels = {{ cat_labels | tojson }};
+                const data = {{ cat_data | tojson }};
+                
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: [
+                                '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#64748b'
+                            ],
+                            borderWidth: 0,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#f8fafc', padding: 20 }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
